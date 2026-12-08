@@ -457,7 +457,8 @@ export class RestCrudAdapter implements ICrudAdapter {
    * When `schema` is provided, each `inserts[i]` is validated via
    * `validateWithSchema` — same contract as `add()`. `updates[*].patch` is
    * not validated here because it is a partial view of the entity (mirrors
-   * the single-row `update()`).
+   * the single-row `update()`). `updates[*].expectedUpdatedAt` (optimistic
+   * locking) is ignored: not sent, no version check, never a `conflict`.
    *
    * @example
    * const result = await adapter.bulk('events', {
@@ -506,9 +507,11 @@ export class RestCrudAdapter implements ICrudAdapter {
     // 4. Build + validate the wire body at the boundary. Valibot failures
     //    propagate unwrapped — they indicate a programmer error the caller
     //    should see loud, not a silent 500.
+    //    `expectedUpdatedAt` (optimistic locking) is not sent: this adapter
+    //    does not check versions (the wire contract has no conflict outcome).
     const wireBody = v.parse(BulkRequestSchema, {
       inserts: validatedInserts,
-      updates,
+      updates: updates.map(({ id, patch }) => ({ id, patch })),
       deletes,
     });
 

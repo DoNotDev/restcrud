@@ -1,6 +1,6 @@
 {
   "name": "@donotdev/restcrud",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "private": false,
   "type": "module",
   "license": "MIT",
@@ -50,8 +50,8 @@
     "valibot": "^1.5.0"
   },
   "peerDependencies": {
-    "@donotdev/core": "^0.3.2",
-    "@donotdev/functions": "^0.3.2",
+    "@donotdev/core": "^0.4.0",
+    "@donotdev/functions": "^0.4.0",
     "express": ">=4",
     "fastify": ">=4",
     "hono": ">=4",
