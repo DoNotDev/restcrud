@@ -32,7 +32,7 @@
 
 import * as v from 'valibot';
 
-import { BulkCollisionError, BulkRequestSchema } from '@donotdev/core/server';
+import { BulkCollisionError, BulkRequestSchema, describeEntity } from '@donotdev/core/server';
 import type {
   BulkRequest,
   BulkResponse,
@@ -41,7 +41,7 @@ import type {
   EntityAccessConfig,
   UserRole,
 } from '@donotdev/core/server';
-import { executeBulk } from '@donotdev/functions/shared';
+import { executeBulk, roleCaller } from '@donotdev/functions/shared';
 import type { ExecuteBulkParams } from '@donotdev/functions/shared';
 
 // ---------------------------------------------------------------------------
@@ -95,6 +95,11 @@ export interface BulkResponsePayload {
 
 /**
  * Options for {@link createBulkHandler}.
+ *
+ * The bulk demands of each row only the required fields its caller supplies (CRUD rule 9); the
+ * consumer's store (`transact`) must refuse a row about to be stored without a required field
+ * outside the statuses that may hold an incomplete row (`storedRequiredIssues` of `@donotdev/core`,
+ * or a database check like the Supabase `required` CHECK).
  *
  * @template TRow - Row type for the entity (documentation only; runtime is
  *   opaque because the wire schemas are structural).
@@ -276,8 +281,9 @@ export function createBulkHandler<TRow = unknown>(
         createSchema,
         updateSchema,
         access,
-        uid: auth.uid,
-        userRole: auth.userRole,
+        // What each row must send for this caller (CRUD rule 9); the consumer's store checks rows
+        fieldRules: describeEntity(entity),
+        caller: roleCaller({ uid: auth.uid, userRole: auth.userRole }),
         transact,
         ...(draftSchema ? { draftCreateSchema: draftSchema } : {}),
         ...(readStored ? { readStored } : {}),

@@ -16,13 +16,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BulkCollisionError } from '@donotdev/core';
+import { describeEntity } from '@donotdev/core/server';
 
 // ---------------------------------------------------------------------------
 // Mock executeBulk — every test wires up a per-call mock return.
 // ---------------------------------------------------------------------------
 
 const executeBulkMock = vi.fn();
-vi.mock('@donotdev/functions/shared', () => ({
+vi.mock('@donotdev/functions/shared', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@donotdev/functions/shared')>()),
   executeBulk: (...args: unknown[]) => executeBulkMock(...args),
 }));
 
@@ -174,8 +176,7 @@ describe('createBulkHandler — core', () => {
     expect(executeBulkMock).toHaveBeenCalledTimes(1);
     const forwarded = executeBulkMock.mock.calls[0]![0];
     expect(forwarded.collection).toBe('events');
-    expect(forwarded.uid).toBe('uid-42');
-    expect(forwarded.userRole).toBe('admin');
+    expect(forwarded.caller).toMatchObject({ uid: 'uid-42', role: 'admin' });
     expect(forwarded.ops).toEqual(VALID_BODY);
     expect(forwarded.transact).toBe(transact);
     expect(forwarded.readStored).toBe(readStored);
@@ -189,6 +190,16 @@ describe('createBulkHandler — core', () => {
       update: 'user',
       delete: 'user',
     });
+  });
+
+  it("forwards the entity's descriptor as `fieldRules` (CRUD rule 9: the consumer's store checks the rows) and no `descriptor`", async () => {
+    executeBulkMock.mockResolvedValueOnce(OK_RESPONSE);
+
+    await createBulkHandler(baseOptions())(makeContext(VALID_BODY));
+
+    const forwarded = executeBulkMock.mock.calls[0]![0];
+    expect(forwarded.fieldRules).toBe(describeEntity(ENTITY));
+    expect(forwarded).not.toHaveProperty('descriptor');
   });
 
   it('does not forward optional hooks when not provided', async () => {
